@@ -1,7 +1,7 @@
-<img src="assets/icon.svg" alt="NeuroMotion logo" width="96" align="right">
+
 
 # NeuroMotion
-
+<img src="assets/icon.svg" alt="NeuroMotion logo" width="96" align="right">
 A timeline-based motion editor for character animation, built to pick up where
 NaturalMotion's endorphin left off. Endorphin hasn't been updated since 2005;
 NeuroMotion opens your existing endorphin scenes, characters and poses, and is building
