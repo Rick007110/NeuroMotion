@@ -282,15 +282,24 @@ different gait.
 
 - It steps as soon as the capture point leaves the planted feet (no 2 cm margin), so
   it gives way instead of standing its ground with the ankles.
-- It aims its steps where the capture point will be only half as far ahead as
-  Balance does (0.125 s instead of 0.25, 5 cm past it as Balance does), so they fall
-  short of where the body is going and it keeps stepping.
-- It shuffles: its feet are carried at 10% of the leg's length and dropped over the
-  last 6 cm, as Balance's were before its swing was raised. With Balance's higher
-  swing and the short steps it recovered too well, and with Balance's look-ahead it
-  went no further than Balance after hard pushes once friction became Coulomb (below).
+- Its steps follow the body rather than catch it (lesson 54 in `physics-design.md`).
+  One foot steps at a time, the one the body has left furthest behind, while the
+  other is passed: as long as a planted foot is still ahead of the centre of mass the
+  way the body goes, the body rolls over it on the ankles instead. The foot aims
+  where the centre of mass will be when it lands (looking at most 0.125 s ahead) plus
+  30% of the way on to the capture point, under its own hip, so the steps fall short
+  of where the body is going and it keeps stepping. It is carried all the way there
+  and put down once within 3 cm of it, or half its lead past the centre of mass.
+- Its feet are carried at 10% of the leg's length, and a swinging leg is at half the
+  rig's `Normal` preset, so a step is a low, loose stride. Lifted higher (20%), the
+  steps grew too long and the hard pushes below took as few as 2.
 - The trunk, head and arms are at 35% of the rig's `Normal` preset, so the upper body
   sways and lags behind the legs.
+
+Before, it aimed at the capture point as Balance does but only half as far ahead
+(0.125 s instead of 0.25) and put the foot down as soon as the step would hold, its
+feet carried at 10% and dropped over the last 6 cm: it shuffled both feet in quick
+5-10 cm steps, where endorphin's Stagger strides one foot at a time.
 
 Results (`push_sweep` with `NM_SWEEP=Stagger`, same pushes as above):
 
@@ -298,20 +307,22 @@ Results (`push_sweep` with `NM_SWEEP=Stagger`, same pushes as above):
 |---|---|---|---|---|---|
 | Before, force-capped friction | `#######.#....#..#....` | `#####.####.#.........` | `##########...........` | `#########............` | 39 |
 | Before, Coulomb friction | `##############.##..#.` | `########.###.........` | `#########.#.#........` | `#######..............` | 46 |
-| Now (Coulomb) | `#######......#..#....` | `#########.##.........` | `#########.......#....` | `#########............` | 39 |
+| Shuffling (Coulomb) | `#######......#..#....` | `#########.##.........` | `#########.......#....` | `#########............` | 39 |
+| Now, following the body | `#######.###..#.......` | `#####.########.......` | `#########............` | `########.............` | 41 |
 
-39 of 84 stay up, far fewer than with Balance (68), as meant. Pushed hard forwards
-(2.7 to 3.0 m/s) it keeps stepping, 3 to 13 steps a push, and goes down, its feet
-going 4.2 to 9.5 m over the four pushes, where Balance stops in a few steps and
-nearly always stands, its feet going 1.7 to 2.5 m (101 runs with the speeds nudged by
-up to ±1e-3, `nudge_survey`). The old Stagger on Coulomb friction stood up after most
-of them: its feet went only 0.7 to 2.8 times as far as Balance's, and after one push
-it took only 2 steps in some runs. The test, `stagger_keeps_stepping_after_a_hard_push`,
-checks those four pushes for at least 2 steps after each, 12 in all, and feet going
-more than 1.5 times as far as Balance's; over the 101 runs the fewest steps after one
-push was 3, the total 25 to 41 and the ratio 1.9 to 4.5 (3, 17-31 and 2.3-4.2 before,
-on force-capped friction). A single push can't be checked on its own: how many steps
-it takes turns on small differences in where a foot lands.
+41 of 84 stay up, far fewer than with Balance (68), as meant; with the speeds scaled
+by up to ±1e-3 (seven runs) 39 to 42, 40.4 on average (the shuffling Stagger 38 to
+40, 39.0). Pushed hard forwards (2.7 to 3.0 m/s) it keeps stepping and goes down,
+where Balance stops in a few steps and nearly always stands. The test,
+`stagger_keeps_stepping_after_a_hard_push`, checks those four pushes for at least 2
+steps after each, 12 in all, and feet going more than 1.5 times as far as Balance's;
+over 101 runs with the speeds nudged by up to ±1e-3 (`nudge_survey`) the fewest steps
+after one push was 3, the total 13 to 21 and the ratio 2.9 to 5.0. The steps are
+fewer and longer than the shuffle's (3, 25-41 and 1.9-4.5; 3, 17-31 and 2.3-4.2 on
+force-capped friction). The old Stagger on Coulomb friction, before it shuffled, stood
+up after most of them: its feet went only 0.7 to 2.8 times as far as Balance's, and
+after one push it took only 2 steps in some runs. A single push can't be checked on
+its own: how many steps it takes turns on small differences in where a foot lands.
 
 ### Stagger Walk
 
@@ -370,9 +381,37 @@ the walk at frame 145 (four before; endorphin about five), 0.53-0.59 m back by f
 (endorphin 0.88 m back and 0.51 m along -x): it steps back but not as far, and drifts
 the other way.
 
-**Not yet.** Settings on the behaviour event (ArmsWindmill, MaxSteps, ArmsSpeed,
-ArmsStrength in Stagger Walk) aren't read, the arms don't windmill, and nothing but
-Stagger Walk's first second has been compared with endorphin. It inherits Balance's
+Lesson 50 (contacts that carry a load solved rigidly) then made it sink: the top of
+its neck ended 0.29 m lower at frame 108 (-0.31 to -0.05 m nudged), its feet shuffled
+in 5-10 cm steps about every 6 frames, and after the forward push at frame 51 it
+stopped and walked forwards into a split, the stance foot sliding back on its toes.
+
+endorphin's own run, exported as FBX (lesson 54 in `physics-design.md`), steps one
+foot at a time: the right foot lifts at frame 6, rises to 0.22 m (ankle height) and
+lands about 0.43 m back at 26-28; the left lifts at 30 and lands 0.58 m back at 46;
+after the forward push at frame 51 the body keeps going back, the right foot kicks
+up to 0.45 m and steps to 0.77 m back and 0.57 m along -x at 72, and the left to 1.07
+m back at 96, where it stands. Stagger now follows the body (above), and on this
+scene steps the right foot 0.26 m back (frames 3-12, low), the left 0.48 m (14-30),
+the right again to 0.55 m (34-48), then closes up by frame 60 and stands, its neck
+0.03 m lower at frame 108 than at 0 (endorphin 0.04 m), in every nudged run. The
+stand-in `stagger_walk` (endorphin's rig, chest pushed back) and its test
+`stagger_steps_long_when_pushed_back` pin it down: pushed at 1.8 to 2.2 m/s the first
+step now goes 17-21 cm and it stays up (head at least 1.64 m); before, its first steps
+went 2-9 cm and it went down every time from 1.7 to 2.3 m/s. In Balcony, the other
+sample scene with a Stagger scored against endorphin, character01 now staggers back
+over the railing and is on the ground at frame 87 (82-90 nudged; endorphin 96), where
+it stayed on the balcony before.
+
+**Not yet.** On Stagger Walk it takes three steps where endorphin takes five. Its
+first step, with the right foot, is short and low and the left then strides, where
+endorphin's right foot makes the long first stride and its left stays put (by frame
+30 the right ankle is 0.26 m back and the left 0.50 m; endorphin's 0.44 and 0.10 m;
+the right ankle rises to 0.15 m, endorphin's 0.22 m). After the forward push it stops, where
+endorphin's keeps going back and drifts 0.58 m along -x, turning its hips up to 55°,
+so by frame 96 its feet are 0.68 m back and 0.06 m along -x (endorphin 1.03 and 0.58).
+Settings on the behaviour event (ArmsWindmill, MaxSteps, ArmsSpeed, ArmsStrength,
+StaggerSquarely) aren't read, and the arms don't windmill. It inherits Balance's
 limits (above), sideways most of all.
 
 ## Catch fall
