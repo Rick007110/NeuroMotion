@@ -155,7 +155,8 @@ Run with active poses bending swing joints at a sixteenth of their preset
 again 33° short of a whole turn (lesson 51), imported
 scenes' contacts at 120 Hz (lesson 48) and those that carry a load rigid in the
 character's own solve, with active poses' twist muscles limited to 0.4 of their preset
-at any strength (lesson 50), 2026-11-27, with `NM_NUDGES=2`:
+at any strength (lesson 50), and Stagger stepping after the body (lesson 54),
+2026-12-20, with `NM_NUDGES=2`:
 
 | Scene | Rows | Within | Guards | Mean error (× uncertainty) |
 |---|---|---|---|---|
@@ -164,12 +165,12 @@ at any strength (lesson 50), 2026-11-27, with `NM_NUDGES=2`:
 | Tackle (the tackled character) | 9 | 4 | 0 | 1.9 |
 | Hands reach and look at 2.5 (Look and Reach) | 3 | 2 | 1 | 1.4 |
 | Writhe in mid-air 2.5 (Explosion) | 5 | 3 | 3 | 1.2 |
-| Stagger Walk | 4 | 0 | 0 | 3.2 |
+| Stagger Walk | 7 | 1 | 1 | 3.0 |
 | Trapeze (lesson 43) | 6 | 0 | 0 | 4.0 |
-| Balcony (character01, lesson 43) | 3 | 0 | 0 | 4.0 |
-| In all | 74 | 32 | 14 | |
+| Balcony (character01, lesson 43) | 3 | 1 | 1 | 2.0 |
+| In all | 77 | 34 | 16 | |
 
-72 rows come from endorphin's own runs exported as FBX (lessons 40 and 43); character02's two
+75 rows come from endorphin's own runs exported as FBX (lessons 40 and 43); character02's two
 rows in Hands reach and look at still come from a recording (the export holds
 character01 only). The rows used to be 36, all from recordings (18 within on the build
 with lessons up to 39); the exports showed several of them were misread (lesson 40),
@@ -184,12 +185,13 @@ turned too little: those rows count at most 4 each either way); lesson 47's driv
 reading took it to 145.0, lesson 48's stiffer contacts to 140.6, lesson 50's rigid footing to 138.5 and lesson
 51's drive to 136.7.
 Three Car Hit rows on the left foot's slide up the windscreen came after it (lesson 52;
-74 rows, every one of them a known gap). Ways of
+74 rows, every one of them a known gap), and three Stagger Walk rows on its first
+step with lesson 54, which took Stagger Walk from 0 of 4 within (mean error 3.2) to 1
+of 4 (2.7) and Balcony from 0 of 3 (4.0) to 1 of 3 (2.0). Ways of
 reading endorphin's numbers scored on the recordings are in lessons 34 and 39. The
 baselines are this run's values; every guard holds over `NM_NUDGES=2`, where every
-row's nudged range is within a frame, 0.1° or 2 cm except Stagger Walk's feet (-0.75 to
--0.49 m along z and 0.02 to 0.23 m along x by frame 96) and the top of its neck (-0.31
-to -0.05 m by 108), Tackle's lying x and z (0.73 to 0.76 m, 1.95 to 2.01 m), the flip's
+row's nudged range is within a frame, 0.1° or 2 cm except Balcony's fall (frames 82 to
+90, -2.67 to -1.66 m along z by 200), Tackle's lying x and z (0.73 to 0.76 m, 1.95 to 2.01 m), the flip's
 turn (within 4°), Trapeze's landing and standing
 (frames 362 to 433, 0.26 to 4.10 m high at 400, 0.19 to 0.34 m at 600: it stays on
 the platform or falls off it) and Back-Flip-To-Combo's combo (1.07 to 1.18 m).
@@ -230,19 +232,22 @@ The known gaps, with their errors on that run:
   character02's far arm points at the box by frame 29, where endorphin's waits and
   gets there at about 55 (recording).
 - **Explosion**: the arms are highest at frame 16 (endorphin 28) and lowest at 42 (47).
-- **Stagger Walk**: the feet go 0.36 m back by frame 36 (endorphin 0.26 m; 0.41 m
-  before lesson 50, 0.59 m before lesson 48) and by 96 only 0.74 m back and 0.02 m
-  along +x (endorphin 1.03 m back, 0.58 m along -x); since lesson 50 the top of its
-  neck ends 0.29 m lower at frame 108 (endorphin 0.04 m, 0.02 m before; -0.31 to
-  -0.05 m over the nudged runs).
-  endorphin's steps one foot at a time, five steps from frame 12; NeuroMotion's
-  shuffles both feet from the first frame (lesson 44).
+- **Stagger Walk**: since lesson 54 Stagger steps one foot at a time after the body
+  and stays up (the top of its neck 0.03 m lower at frame 108, endorphin 0.04 m;
+  0.29 m from lesson 50 to 53). But it takes three steps where endorphin's takes
+  five: its right foot's first step is short and low (0.26 m back by frame 30, 0.15
+  m up; endorphin 0.44 m and 0.22 m) and the left strides second (0.50 m; endorphin's
+  stays, 0.10 m), so the feet are 0.42 m back by frame 36 (endorphin 0.26 m); after
+  the forward push at 51 it stops where endorphin's keeps going back and drifts
+  along -x, so by 96 its feet are 0.68 m back and 0.06 m along -x (endorphin 1.03 m
+  and 0.58 m).
 - **Trapeze**: endorphin's acrobat jumps off the platform (JumpDive, which NeuroMotion
   doesn't have), swings on the bar and lands at 341; NeuroMotion's stays on the
   platform, then falls off it at 362.
 - **Balcony**: endorphin's character01 goes over the railing and is on the ground at
-  frame 96; NeuroMotion's falls on the balcony (its Arms Windmill isn't a behaviour
-  NeuroMotion has). The export's first frames don't line up with NeuroMotion's
+  frame 96; since lesson 54 NeuroMotion's staggers back over it too and is on the
+  ground at 87 (82 to 90 nudged), but lands 1.9 m along -z where endorphin's lands
+  3.8 m (its Arms Windmill isn't a behaviour NeuroMotion has). The export's first frames don't line up with NeuroMotion's
   (lesson 43), so its rows are changes with wide uncertainties.
 
 ## What is still estimated
@@ -252,5 +257,5 @@ The known gaps, with their errors on that run:
 - The exports hold one character each: Tackle's tackler, Look and Reach's character02
   and Balcony's seated characters (the only ones there whose poses drive virtual
   muscles) aren't measured from them.
-- Stagger Walk's turn and steps, and the hands' positions in Look and Reach, aren't
+- Stagger Walk's turn and its later steps, and the hands' positions in Look and Reach, aren't
   rows yet; the other sample scenes and behaviour scenes haven't been measured.

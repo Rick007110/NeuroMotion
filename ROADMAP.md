@@ -114,11 +114,11 @@ NeuroMotion, and we need numbers to prove it.
   reach 1.07 m (1.67 m)
 - ✅ **Reference measurements**: scenes measured in endorphin (frames, positions,
   angles) and scored against NeuroMotion by a test, `reference_scores`, so "behaves
-  like endorphin" is checked, not eyeballed. 74 measurements in eight scenes: Car Hit,
+  like endorphin" is checked, not eyeballed. 77 measurements in eight scenes: Car Hit,
   Back-Flip-To-Combo, Tackle, Stagger Walk, Trapeze, Balcony and the Look and Reach
-  and Explosion behaviour scenes; 32 are within endorphin's uncertainty, 14 of them
+  and Explosion behaviour scenes; 34 are within endorphin's uncertainty, 16 of them
   guarded against regressions, and the known gaps print their error so progress shows
-  ([details](docs/reference-measurements.md)). 72 are read from endorphin's own runs
+  ([details](docs/reference-measurements.md)). 75 are read from endorphin's own runs
   exported as FBX (every joint at every frame, lesson 40; `tools/fbx_motion.py`
   reads an export), which corrected several recording-based rows; two still come from
   a recording. Anyone with endorphin can add rows, using the *Reference measurement*
@@ -170,7 +170,8 @@ scenes then run something sensible.
 - ✅ Balance (ankle strategy), CatchFall
 - ✅ **Balance and Stagger on Coulomb friction**, so NeuroMotion's own projects use
   endorphin's friction too (lessons 21 and 26): Balance's swing foot
-  now clears the ground, and Stagger shuffles and steps short
+  now clears the ground, and Stagger steps short (shuffling until lesson 54, when
+  it began to step one foot at a time after the body)
 - 🟡 **Virtual muscles**: the chest-to-hand and pelvis-to-heel springs endorphin uses for
   reaching and planting. Imported into the rig (not the skeleton or exported motion)
   and simulated as force-limited springs pulling the hand or heel to where the active
@@ -195,12 +196,19 @@ scenes then run something sensible.
   can't lift ([details](docs/behaviours.md#not-yet)). On endorphin's own character
   (Stagger Walk) it didn't step at all, the engine's spring cap weakening that rig's
   hips, knees and ankles several times over; with imported characters solved whole and
-  their muscles as stiff as their limbs need (lesson 38), it steps back about seven
-  times (endorphin about five) and stays up in every nudged run, though not as far back
-  as endorphin's ([details](docs/behaviours.md#stagger-walk))
+  their muscles as stiff as their limbs need (lesson 38), it steps back; it shuffled
+  and sank from lesson 50, and since lesson 54 Stagger steps one foot at a time and
+  stays up in every nudged run, three steps where endorphin's takes five and not as far
+  back ([details](docs/behaviours.md#stagger-walk))
 - 🟡 **Stagger** ([#8](https://github.com/Rick007110/NeuroMotion/issues/8)): Balance
-  that keeps stepping with a loose trunk; its event settings aren't read and it
-  hasn't been compared with endorphin
+  that keeps stepping with a loose trunk. Compared with endorphin's own run of Stagger
+  Walk (lesson 54), it now steps one foot at a time after the body instead of
+  shuffling, and stays up as endorphin's does; Balcony's character01 now staggers back
+  over the railing as endorphin's does. Still open: it takes three steps on Stagger
+  Walk where endorphin takes five (a short first step, and none after the forward
+  push, where endorphin's keeps going back and sideways), and its event settings
+  (ArmsWindmill, MaxSteps, StaggerSquarely) aren't read
+  ([details](docs/behaviours.md#stagger-walk))
 - ✅ **Writhe** and **Body foetal** ([#10](https://github.com/Rick007110/NeuroMotion/issues/10)):
   tested on the placeholder; not yet compared with endorphin
 - ✅ **Look and Reach** (11 scenes): hands reach for a body or prop, the head looks
@@ -321,8 +329,9 @@ What moves NeuroMotion closest to endorphin quality now, in order:
    jump (lesson 50).
 3. **The other missing behaviours** in the inventory's order (JumpDive, Jump,
    LandCrouch; Look and Reach and Explosion are done).
-4. **Stepping on endorphin's characters** (Stagger Walk steps and stays up since
-   lesson 38, but not as far as endorphin's, `docs/behaviours.md#stagger-walk`), and
+4. **Stepping on endorphin's characters** (Stagger Walk steps one foot at a time and
+   stays up since lesson 54, but takes three steps where endorphin's takes five,
+   `docs/behaviours.md#stagger-walk`), and
    sideways stepping
    ([#9](https://github.com/Rick007110/NeuroMotion/issues/9)).
 5. **Import BVH and FBX** ([#25](https://github.com/Rick007110/NeuroMotion/issues/25)) and the **3D viewport**

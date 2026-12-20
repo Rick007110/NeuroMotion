@@ -1594,6 +1594,19 @@ pub fn pushed(behaviour: Option<&str>, speed: f32, dir: Vec3) -> Project {
     p
 }
 
+/// Like the start of endorphin's sample scene Stagger Walk: the stand-in built like
+/// endorphin's character stands running Stagger, and at 0.2 s its chest is pushed
+/// backwards by `dv` m/s (2 m/s sets its centre of mass going back at about 0.5 m/s,
+/// as the scene's push does).
+pub fn stagger_walk(dv: f32) -> Project {
+    let mut p = new_scene("Stagger", 3.0);
+    let rig = person_rig_like_endorphins(false);
+    let id = add_person(&mut p, "walker", rig, Vec3::ZERO, 0.0, &[]);
+    behave(&mut p, id, 0, 180, "Stagger");
+    push(&mut p, id, 12, "walker.MetaBodies.chest", -Vec3::Z * dv);
+    p
+}
+
 /// The placeholder is shoved over forwards at 0.5 s; with `behaviour`, CatchFall runs
 /// from the shove on.
 pub fn catch_fall_shove(shove: Vec3, behaviour: bool) -> Project {
@@ -3387,6 +3400,7 @@ mod tests {
             "balance_step" => balance_push(1.5, -Vec3::Z, true),
             "balance_steps" => balance_push(HARD_PUSHES[1], Vec3::Z, true),
             "stagger" => pushed(Some("Stagger"), HARD_PUSHES[1], Vec3::Z),
+            "stagger_walk" => stagger_walk(2.0),
             "catch_fall" => catch_fall_shove(Vec3::new(0.0, 0.0, 3.5), true),
             "look_and_reach" => reach_for(Vec3::new(0.4, 1.8, 1.2), Vec3::ZERO, true),
             "look_and_reach_moving" => {
@@ -4566,7 +4580,7 @@ mod tests {
             (
                 "stagger",
                 pushed(Some("Stagger"), 2.8, Vec3::Z),
-                0x97e6_8a46_7e06_2a46,
+                0x66fb_c660_3b35_1dbd,
             ),
         ];
         let mut wrong = Vec::new();
@@ -4984,6 +4998,64 @@ mod behaviour_tests {
         }
     }
 
+    /// How far each step went over the ground (m), in the order they landed: a foot
+    /// lifted 3 cm off where it stood and put down again, from frame `from` on.
+    fn step_lengths(project: &Project, sim: &Simulation, from: i32) -> Vec<(i32, f32)> {
+        let rig = project.characters[0].physics.as_ref().unwrap();
+        let feet = ["l_ankle", "r_ankle"].map(|name| rig.body_index(name).unwrap());
+        let at =
+            |frame: i32, foot: usize| sim.frame(frame).unwrap()[0].as_ref().unwrap().bodies[foot].1;
+        let mut steps = Vec::new();
+        for foot in feet {
+            let ground = at(from, foot).y;
+            let (mut stood, mut up) = (at(from, foot), false);
+            for frame in from..=project.settings.range.end {
+                let p = at(frame, foot);
+                if p.y > ground + 0.03 {
+                    up = true;
+                } else if up && p.y < ground + 0.01 {
+                    up = false;
+                    steps.push((frame, (p - stood).with_y(0.0).length()));
+                    stood = p;
+                } else if !up {
+                    stood = p;
+                }
+            }
+        }
+        steps.sort_by_key(|&(frame, _)| frame);
+        steps
+    }
+
+    /// Stagger Walk's start (docs/behaviours.md): pushed back, endorphin's Stagger
+    /// takes long steps one foot at a time and stays up (in its run, exported as FBX,
+    /// the first step goes 25 cm and lands 0.4 s after the push, the next 40 cm).
+    /// Stagger used to shuffle both feet in quick 3-15 cm steps and go down. The
+    /// stand-in built like endorphin's character, pushed back at the chest at 1.8 to
+    /// 2.2 m/s: its first step goes at least 15 cm and it stays up. Measured: first
+    /// steps 17-21 cm, head at least 1.64 m, over 1.7 to 2.2 m/s and nudges of ±1e-3
+    /// (before: 2-9 cm, and down every time from 1.7 to 2.3 m/s).
+    #[test]
+    fn stagger_steps_long_when_pushed_back() {
+        for speed in [1.8f32, 2.0, 2.2] {
+            let project = stagger_walk(speed);
+            let (sim, elapsed) = simulate(&project);
+            let steps = step_lengths(&project, &sim, 11);
+            let head = lowest(&project, &sim, &["head"], 12..=180);
+            let report = measure(&project, &sim, elapsed);
+            let lengths: Vec<f32> = steps
+                .iter()
+                .map(|s| (s.1 * 100.0).round() / 100.0)
+                .collect();
+            println!(
+                "stagger pushed back {speed} m/s: steps {lengths:?} m; head down to {head:.2} m; {report}"
+            );
+            assert!(report.ok(), "{report}");
+            let first = steps.first().map_or(0.0, |s| s.1);
+            assert!(first > 0.15, "first step {first} m at {speed} m/s");
+            assert!(head > 1.45, "fell at {speed} m/s: head {head}");
+        }
+    }
+
     /// What `stagger_keeps_stepping_after_a_hard_push` measures for the hard pushes,
     /// their speeds scaled by 1 + `nudge`: Stagger's runs, and how far Balance's feet
     /// went in all (m).
@@ -5001,9 +5073,10 @@ mod behaviour_tests {
     /// and its feet go more than 1.5 times as far as Balance's. How many steps one
     /// push takes turns on small differences in where a foot lands (pushed at 2.5 m/s,
     /// 2 to 6 over 9 nudged runs). Over 101 runs with the speeds nudged by up to ±1e-3
-    /// (`nudge_survey`), the fewest after one hard push was 3, the total 25 to 41, and
-    /// the feet went 1.9 to 4.5 times as far as Balance's (3, 17 to 31 and 2.3 to 4.2
-    /// on force-capped friction, before Stagger shuffled and stepped short).
+    /// (`nudge_survey`), the fewest after one hard push was 3, the total 13 to 21, and
+    /// the feet went 2.9 to 5.0 times as far as Balance's. Stepping after the body
+    /// (lesson 54) takes fewer, longer steps: it was 3, 25 to 41 and 1.9 to 4.5 when
+    /// Stagger shuffled, and 3, 17 to 31 and 2.3 to 4.2 on force-capped friction.
     #[test]
     fn stagger_keeps_stepping_after_a_hard_push() {
         let (stagger, balance_moved) = stagger_and_balance(0.0);

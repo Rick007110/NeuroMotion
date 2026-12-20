@@ -677,8 +677,12 @@ impl Drive<'_> {
     /// On one foot the body tips about the edge of that foot nearest the capture point,
     /// and the capture point runs away from that edge exponentially, with time constant
     /// `fall` (√(height / g)). So the foot aims where the capture point will be when it
-    /// gets there, estimated from how far it has to go, and a little past it. Never
-    /// across the other foot (at least 0.6 hips' width outside it), and within reach.
+    /// gets there, estimated from how far it has to go, and a little past it. A gait
+    /// that follows the body (`Gait::follow`) aims instead where the centre of mass
+    /// (`body`: position and velocity) will be by then plus a fraction of the way on
+    /// to the capture point, beside it on this leg's side. Never across the other foot
+    /// (at least 0.6 hips' width outside it), and within reach.
+    #[allow(clippy::too_many_arguments)]
     fn step_target(
         &self,
         i: usize,
@@ -687,6 +691,7 @@ impl Drive<'_> {
         from: Vec3,
         fall: f32,
         gait: &Gait,
+        body: (Vec3, Vec3),
     ) -> Vec3 {
         let (_, outward) = self.facing(self.upright_pelvis(), i);
         let hips = 2.0 * outward.length();
@@ -696,8 +701,19 @@ impl Drive<'_> {
         let mut target = capture;
         for _ in 0..2 {
             let eta = (STEP_TIME + from.distance(target) / FOOT_SPEED).min(gait.ahead);
-            let ahead = edge + (capture - edge) * libm::expf(eta / fall.max(0.05));
-            target = ahead + (ahead - middle).normalize_or_zero() * gait.overshoot;
+            target = match gait.follow {
+                // Beside the centre of mass, under this leg's hip: aimed under the
+                // centre itself, the feet came down close together or crossed, and
+                // the body tipped over sideways off the narrow stance.
+                Some(past) => {
+                    let (com, vel) = body;
+                    flat(com + vel * (eta + past * fall)) + outward * hips * 0.5
+                }
+                None => {
+                    let ahead = edge + (capture - edge) * libm::expf(eta / fall.max(0.05));
+                    ahead + (ahead - middle).normalize_or_zero() * gait.overshoot
+                }
+            };
         }
         let across = (target - middle).dot(outward);
         target += outward * (0.6 * hips - across).max(0.0);
@@ -788,6 +804,12 @@ impl Drive<'_> {
             // Snatched up hard: the body often still leans on this foot, and a gentle
             // lift only sinks the hips onto it.
             self.preset("Strong", 1.0, [leg.upper, leg.lower, leg.end].into_iter());
+        } else if gait.swing < 1.0 {
+            self.preset(
+                "Normal",
+                gait.swing,
+                [leg.upper, leg.lower, leg.end].into_iter(),
+            );
         }
         self.damp_for_swing(leg.upper, &[leg.upper, leg.lower, leg.end]);
         self.damp_for_swing(leg.lower, &[leg.lower, leg.end]);
@@ -816,7 +838,12 @@ impl Drive<'_> {
             }
             Phase::Carry => {}
             Phase::Land => {
-                goal = flat(ankle);
+                // Following the body, the foot keeps going to its target as it comes
+                // down: put down where it was, it landed short and the body walked
+                // past it.
+                if gait.follow.is_none() {
+                    goal = flat(ankle);
+                }
                 lift = 0.0;
             }
         }
@@ -912,6 +939,13 @@ struct Gait {
     glide: f32,
     /// Strength of the trunk, head and arms, as a fraction of the "Normal" preset.
     trunk: f32,
+    /// Steps that follow the body instead of catching it: the foot goes where the
+    /// centre of mass will be when it lands, plus this fraction of the way on to the
+    /// capture point, and is carried all the way there. `None` aims at the capture
+    /// point and puts the foot down as soon as it would hold it.
+    follow: Option<f32>,
+    /// Strength of a leg swinging in the air, as a fraction of the "Normal" preset.
+    swing: f32,
 }
 
 /// Balance stands its ground while the ankles can hold it, and steps a little past
@@ -932,20 +966,28 @@ const BALANCE: Gait = Gait {
     clearance_forward: 0.15,
     glide: 0.9,
     trunk: 1.0,
+    follow: None,
+    swing: 1.0,
 };
 
-/// Stagger steps as soon as the capture point leaves the feet, aims where the capture
-/// point will be only half as far ahead as Balance does, so its steps fall short and
-/// it keeps stepping to keep up with a push, shuffles (feet carried low, as Balance's
-/// were before), and has a looser trunk.
+/// Stagger steps as soon as the capture point leaves the feet and follows the body
+/// rather than catching it: one foot at a time, the one left furthest behind, to
+/// where the centre of mass will be plus 30% of the way on to the capture point, so
+/// its steps fall short and it keeps stepping to keep up with a push. Its feet are
+/// carried low (10% of the leg's length), on swing legs at half the `Normal` preset,
+/// and the trunk is loose. endorphin's Stagger Walk steps like this (lesson 54 in
+/// `physics-design.md`); aimed at the capture point and put down as soon as it held,
+/// as before, the feet shuffled in quick 5-10 cm steps.
 const STAGGER: Gait = Gait {
     margin: 0.0,
     ahead: 0.125,
     overshoot: 0.05,
     clearance: 0.1,
     clearance_forward: 0.1,
-    glide: 0.1 / 0.06,
+    glide: 0.9,
     trunk: 0.35,
+    follow: Some(0.3),
+    swing: 0.5,
 };
 
 /// A foot whose sole is within this height (m) of the lowest sole carries weight.
@@ -966,8 +1008,8 @@ fn balance(d: &mut Drive) {
 }
 
 /// Stagger: balance whose support moves. It steps whenever the capture point leaves
-/// the feet, puts the foot down short of where the capture point is going, and lets
-/// the trunk sway.
+/// the feet, one foot at a time after the body, puts the foot down short of where the
+/// capture point is going, and lets the trunk sway.
 fn stagger(d: &mut Drive) {
     keep_balance(d, &STAGGER);
 }
@@ -1050,9 +1092,36 @@ fn keep_balance(d: &mut Drive, gait: &Gait) {
             .collect();
         outside(&after, capture)
     };
-    let target = |i: usize| d.step_target(i, &flat_sole(1 - i), capture, centre(i), fall, gait);
+    let target = |i: usize| {
+        d.step_target(
+            i,
+            &flat_sole(1 - i),
+            capture,
+            centre(i),
+            fall,
+            gait,
+            (com, vel),
+        )
+    };
+    // Which way the body is going, and how far ahead of its centre of mass that way
+    // foot `i` is (m).
+    let way = flat(vel).normalize_or_zero();
+    let ahead = |i: usize| (centre(i) - flat(com)).dot(way);
+    if gait.follow.is_some() && planted[0] && planted[1] {
+        // Following the body, while a foot is still ahead of the centre of mass the
+        // body rolls over it on the ankles rather than stepping: stepping at once,
+        // both feet took turns in quick short steps (docs/behaviours.md, Stagger Walk).
+        let lead = usize::from(ahead(1) > ahead(0));
+        if ahead(lead) > 0.0 {
+            ankle_strategy(d, &legs, centre(lead));
+            return;
+        }
+    }
     let swing = if planted[0] != planted[1] {
         usize::from(planted[0])
+    } else if gait.follow.is_some() {
+        // Following the body, the foot it has left furthest behind steps.
+        usize::from(ahead(1) < ahead(0))
     } else {
         // The leg whose step would cover the capture point; between legs that both
         // would (to within 3 cm), the one carrying less weight (further from the centre
@@ -1070,7 +1139,18 @@ fn keep_balance(d: &mut Drive, gait: &Gait) {
         Phase::Lift
     } else {
         let here: Vec<Vec3> = flat_sole(0).into_iter().chain(flat_sole(1)).collect();
-        if outside(&here, capture) < 0.0 || miss(swing, to) > USELESS {
+        let done = match gait.follow {
+            // Following the body, the foot comes down once it is within 3 cm of its
+            // target the way the body goes, or half its lead past the centre of mass:
+            // a weak swing leg that can't quite catch up with a target that moves
+            // with the body otherwise hovers after it.
+            Some(past) => {
+                (centre(swing) - to).dot(way) >= -0.03
+                    || ahead(swing) >= 0.5 * past * fall * flat(vel).length()
+            }
+            None => miss(swing, to) > USELESS,
+        };
+        if outside(&here, capture) < 0.0 || done {
             Phase::Land
         } else {
             Phase::Carry

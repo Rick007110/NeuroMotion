@@ -2941,6 +2941,79 @@ Measured joint by joint against Back-Flip-To-Combo's export, the trunk gave one 
     switches were temporary; the sample sweep and `reference_scores` are unchanged
     (51 of 51, 32 of 74 within with `NM_NUDGES=2`).
 
+54. **endorphin's Stagger follows the body one foot at a time; a stagger that catches
+    the capture point shuffles. Stepping after the body brings Stagger Walk's
+    character up and Balcony's over the railing, but takes three steps where
+    endorphin's takes five.** Measured on endorphin's run of Stagger Walk, exported as
+    FBX (lesson 40), against `dump_scene_motion`, with temporary environment switches
+    scored by `reference_scores` (`NM_NUDGES=2`) and the Stagger `push_sweep` with the
+    speeds scaled by up to ±1e-3.
+
+    - **What endorphin's Stagger does.** One foot at a time, with double support
+      between: the right foot lifts at frame 6, is carried about 11 cm up (ankle
+      0.22 m) and lands about 0.43 m back at 26-28; the left lifts at 30 and lands
+      0.58 m back at 46. The centre of mass goes back at 0.52 m/s at first and 0.89 m/s
+      by frame 25: the steps don't brake it, they keep up with it. The forward push at
+      frame 51 (Δv +0.53 m/s on the centre of mass, purely along z, as NeuroMotion's
+      push gives one frame earlier) only slows it for a moment: it goes back again
+      (0.8 m/s by 73), drifts along -x (0.2 to 0.5 m/s from frame 48), the right foot
+      kicks up to 0.45 m and steps to 0.77 m back at 72, the left to 1.07 m at 96,
+      the hips swing ±20° in yaw with each step and turn 55° by 81, and the trunk
+      leans back up to 14°.
+    - **What NeuroMotion's did.** Stagger aimed at the capture point 0.125 s ahead and
+      put the foot down as soon as the step would hold it. Both feet took turns in
+      5-10 cm steps about every 6 frames; the centre of mass matched endorphin's to
+      frame 48, but after the forward push the body stopped and walked forwards, and
+      from frame 90 the stance foot slid back on its toes while the other swung
+      forward, a split that pitched the trunk 35° forward and left the top of the neck
+      0.29 m lower at frame 108 (endorphin 0.04 m).
+    - **Stepping after the body.** The foot left furthest behind steps, while the
+      other is passed: as long as a planted foot is still ahead of the centre of mass
+      the way the body goes, the ankle strategy rolls the body over it instead. It
+      aims where the centre of mass will be when it lands plus 30% of the way on to
+      the capture point, under its own hip, is carried there (the landing phase
+      keeps aiming at the target, not where the foot is) and comes down within 3 cm of
+      it or once half its lead past the centre of mass. The swing leg is at half the
+      `Normal` preset and carried at 10% of the leg's length (`Gait::follow`,
+      `Gait::swing` in `behaviour.rs`). Each part was needed: with the swing foot
+      chosen by cost as Balance does, the target running ahead with the body was
+      never reached; aimed under the centre of mass rather than the hip, the feet
+      came down close together or crossed and the sweep fell to 29.5 (34.7 without
+      the waiting either); without waiting to pass the front foot, both feet still
+      took turns (Stagger Walk 1 of 4 rows, mean error 3.0); put down where it was,
+      the foot landed short. Carried at 15% or 20% it matched Stagger
+      Walk better (2 of 4 rows, mean error 1.9) but took as few as 2 steps after a hard
+      push and 12 in all, on the edge of `stagger_keeps_stepping_after_a_hard_push`;
+      at 13% the sweep rose to 46.7 but the total fell to 11. Tried and not kept:
+      leading with the chest's motion instead of the centre of mass, legs without the
+      ankle strategy or the stance hip shift (sweep 12-29), aiming at the capture
+      point with the new landing, lifting until a set height, 45% or 60% of the way
+      to the capture point (Stagger Walk 1 of 4 and 0 of 4), and a lower lift above
+      1-2 m/s.
+    - **Results.** Stagger Walk: the top of the neck ends 0.03 m lower at frame 108
+      (endorphin 0.04 m; -0.29 m before) in every nudged run; the feet 0.42 m back by
+      36 (endorphin 0.26; 0.36 before), 0.68 m back and 0.06 m along -x by 96
+      (endorphin 1.03 m and 0.58 m; 0.74 m and 0.02 m along +x before): 1 of 4 rows
+      within, mean error 2.7 (0 of 4, 3.2). Three rows on the first step came with it
+      (1 of 7 in all, 3.0). Balcony's character01, which runs Stagger, now staggers
+      back over the railing and is on the ground at frame 87 (82-90 nudged;
+      endorphin 96), its centre of mass 0.12 m up at frame 200 (endorphin 0.13; 3.15
+      before, on the balcony): 1 of 3 within (0 of 3), mean error 2.0 (4.0).
+      `reference_scores` 34 of 77 within (32 of 74), every guard holding, the
+      Stagger Walk neck and Balcony's lying height now guards. The push sweep: 41 of
+      84 (40), 40.4 on average over seven nudged runs (39.0). Over 101 runs nudged by
+      up to ±1e-3 the hard pushes take at least 3 steps each, 13 to 21 in all (25 to
+      41), the feet going 2.9 to 5.0 times as far as Balance's (1.9 to 4.5). The
+      endorphin sample sweep stays clean, 51 of 51 with gravity nudged by ±1e-4.
+
+    Still open: Stagger Walk's first step is short and low on the right foot and the
+    left strides second, where endorphin's right makes the long first stride (0.44 m by
+    frame 30, ours 0.26 m; the left 0.10 m, ours 0.50 m); after the forward push ours
+    stops where endorphin's keeps going back, drifting along -x and turning its hips,
+    so its later two steps are missing. The event's settings (ArmsWindmill, MaxSteps,
+    StaggerSquarely, the arms' speed and strength) aren't read and the arms don't
+    windmill.
+
 ## Status against endorphin's sample scenes
 
 `cargo test --release -- --ignored --nocapture` simulates every bundled scene over
